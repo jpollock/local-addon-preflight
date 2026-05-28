@@ -4,8 +4,10 @@ import { RuleStorage } from './RuleStorage';
 import { RunHistory } from './RunHistory';
 import { PreflightRule, PreflightDestination } from '../common/types';
 
-// Confirmation state — one pending per push/pull at a time
-let pendingConfirm: { resolve: (v: boolean) => void } | null = null;
+// Confirmation state keyed by correlation ID — supports concurrent push/pull attempts
+// without orphaning Promises. Each requestConfirmation call gets a unique ID; the
+// renderer echoes it back so only the matching Promise is resolved.
+const pendingConfirms = new Map<string, { resolve: (v: boolean) => void }>();
 
 export function registerIpcHandlers(
   storage: RuleStorage,
@@ -27,16 +29,16 @@ export function registerIpcHandlers(
   ipcMain.handle(IPC.GET_HISTORY, async (_event: any, siteId: string) =>
     history.get(siteId));
 
-  // Renderer confirms — resolve the pending promise so the push/pull proceeds
-  ipcMain.on(IPC.CONFIRMED, () => {
-    pendingConfirm?.resolve(true);
-    pendingConfirm = null;
+  // Renderer confirms — resolve the matching pending promise
+  ipcMain.on(IPC.CONFIRMED, (_event: any, correlationId: string) => {
+    pendingConfirms.get(correlationId)?.resolve(true);
+    pendingConfirms.delete(correlationId);
   });
 
   // Renderer cancels — resolve false, push/pull will be aborted
-  ipcMain.on(IPC.CANCELLED, () => {
-    pendingConfirm?.resolve(false);
-    pendingConfirm = null;
+  ipcMain.on(IPC.CANCELLED, (_event: any, correlationId: string) => {
+    pendingConfirms.get(correlationId)?.resolve(false);
+    pendingConfirms.delete(correlationId);
   });
 
   // Dry run — runs all rules for a site across all timings without triggering push/pull
@@ -53,7 +55,12 @@ export function registerIpcHandlers(
     const rules = await storage.getRules(siteId);
     const destinations = await storage.getIntegrations();
     for (const timing of ['before_push', 'after_push', 'before_pull', 'after_pull'] as const) {
-      await service.runHooks(timing, siteId, rules, destinations);
+      // Skip empty timing buckets — they'd emit RUN_COMPLETE('passed') and overwrite
+      // a previous warned/blocked outcome in the progress modal.
+      const hasRules = rules.some((r: any) => r.timing === timing && r.enabled);
+      if (!hasRules) continue;
+      const record = await service.runHooks(timing, siteId, rules, destinations);
+      if (record.outcome === 'blocked') break;
     }
   });
 }
@@ -67,9 +74,11 @@ export async function requestConfirmation(
   const win = BrowserWindow.getAllWindows().find(w => !w.isDestroyed());
   if (!win) return true; // no window — run without confirmation
 
+  const correlationId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
   return new Promise<boolean>((resolve) => {
-    pendingConfirm = { resolve };
-    win.webContents.send(IPC.CONFIRM, { rules, trigger });
+    pendingConfirms.set(correlationId, { resolve });
+    win.webContents.send(IPC.CONFIRM, { rules, trigger, correlationId });
   });
 }
 

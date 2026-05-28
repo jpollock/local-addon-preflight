@@ -22,8 +22,11 @@ export class PreflightService {
     siteId: string,
     rules: PreflightRule[],
     destinations: PreflightDestination[],
+    // If provided, caller owns reactivation (fires after the full push/pull, not within this hook run).
+    // If omitted, a local tracker is created and reactivated at the end of this call.
+    externalTracker?: ReactivationTracker,
   ): Promise<RunRecord> {
-    const tracker = new ReactivationTracker(this.wpCli);
+    const tracker = externalTracker ?? new ReactivationTracker(this.wpCli);
     const ctx = { siteId, userDataPath: this.userDataPath, wpCli: this.wpCli };
     const applicable = rules.filter(r => r.timing === timing && r.enabled);
 
@@ -68,7 +71,11 @@ export class PreflightService {
       steps.push({ ruleId: rule.id, name, status, durationMs, output });
     }
 
-    await tracker.reactivateAll(siteId);
+    // Only reactivate here if we own the tracker. When an externalTracker is passed
+    // the caller fires reactivation after the full push/pull completes.
+    if (!externalTracker) {
+      await tracker.reactivateAll(siteId);
+    }
 
     const outcome: RunOutcome = blocked ? 'blocked' : warned ? 'warned' : 'passed';
     const record: RunRecord = {

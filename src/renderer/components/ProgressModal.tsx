@@ -2,6 +2,7 @@ import * as React from 'react';
 import { RunOutcome } from '../../common/types';
 
 interface StepState {
+  stepId: string;
   name: string;
   status: 'pending' | 'running' | 'passed' | 'warned' | 'failed' | 'skipped';
   durationMs?: number;
@@ -14,13 +15,13 @@ interface State { steps: StepState[]; outcome: RunOutcome | null; }
 export class ProgressModal extends React.Component<Props, State> {
   state: State = { steps: [], outcome: null };
 
-  addStep(_stepId: string, name: string) {
-    this.setState(s => ({ steps: [...s.steps, { name, status: 'running' }] }));
+  addStep(stepId: string, name: string) {
+    this.setState(s => ({ steps: [...s.steps, { stepId, name, status: 'running' }] }));
   }
 
-  updateStep(_stepId: string, update: Partial<StepState>) {
+  updateStep(stepId: string, update: Partial<Omit<StepState, 'stepId' | 'name'>>) {
     this.setState(s => ({
-      steps: s.steps.map((st, i) => i === s.steps.length - 1 ? { ...st, ...update } : st),
+      steps: s.steps.map(st => st.stepId === stepId ? { ...st, ...update } : st),
     }));
   }
 

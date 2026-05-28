@@ -105,7 +105,7 @@ export class PreflightTab extends React.Component<Props, State> {
 
         {TIMING_GROUPS.map(({ key, label }) => {
           const group = rules.filter(r => r.timing === key);
-          if (group.length === 0 && !showAddForm) return null;
+          if (group.length === 0) return null;
           return (
             <div key={key} style={{ marginBottom: 4 }}>
               <div style={{ fontSize: 10.5, fontWeight: 600, color: '#666', letterSpacing: '0.09em', textTransform: 'uppercase' as const, marginBottom: 7, marginTop: 12 }}>

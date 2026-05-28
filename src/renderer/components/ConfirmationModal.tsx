@@ -5,6 +5,7 @@ import { IPC } from '../../common/constants';
 interface Props {
   rules: PreflightRule[];
   trigger: 'push' | 'pull';
+  correlationId: string;
   electron: any;
   onDismiss: () => void;
 }
@@ -23,17 +24,17 @@ function ruleSummary(rule: PreflightRule): string {
   }
 }
 
-export function ConfirmationModal({ rules, trigger, electron, onDismiss }: Props): React.ReactElement | null {
+export function ConfirmationModal({ rules, trigger, correlationId, electron, onDismiss }: Props): React.ReactElement | null {
   const before = rules.filter(r => r.timing.startsWith('before'));
   const after  = rules.filter(r => r.timing.startsWith('after'));
 
   const confirm = () => {
-    electron.ipcRenderer.send(IPC.CONFIRMED);
+    electron.ipcRenderer.send(IPC.CONFIRMED, correlationId);
     onDismiss();
   };
 
   const cancel = () => {
-    electron.ipcRenderer.send(IPC.CANCELLED);
+    electron.ipcRenderer.send(IPC.CANCELLED, correlationId);
     onDismiss();
   };
 

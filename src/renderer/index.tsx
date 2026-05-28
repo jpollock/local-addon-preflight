@@ -43,14 +43,14 @@ export default function renderer(context: any): void {
   let confirmContainer: HTMLDivElement | null = null;
   let getProgress: (() => ProgressModal | null) | null = null;
 
-  const mountConfirm = (rules: PreflightRule[], trigger: 'push' | 'pull') => {
+  const mountConfirm = (rules: PreflightRule[], trigger: 'push' | 'pull', correlationId: string) => {
     if (!confirmContainer) {
       confirmContainer = document.createElement('div');
       document.body.appendChild(confirmContainer);
     }
     ReactDOM.render(
       React.createElement(ConfirmationModal, {
-        rules, trigger, electron,
+        rules, trigger, correlationId, electron,
         onDismiss: () => ReactDOM.unmountComponentAtNode(confirmContainer!),
       }),
       confirmContainer,
@@ -71,8 +71,8 @@ export default function renderer(context: any): void {
     return () => ref;
   };
 
-  electron.ipcRenderer.on(IPC.CONFIRM, (_: any, { rules, trigger }: { rules: PreflightRule[]; trigger: 'push' | 'pull' }) => {
-    mountConfirm(rules, trigger);
+  electron.ipcRenderer.on(IPC.CONFIRM, (_: any, { rules, trigger, correlationId }: { rules: PreflightRule[]; trigger: 'push' | 'pull'; correlationId: string }) => {
+    mountConfirm(rules, trigger, correlationId);
   });
 
   electron.ipcRenderer.on(IPC.STEP_START, (_: any, { stepId, name }: any) => {

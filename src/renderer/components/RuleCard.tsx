@@ -69,6 +69,13 @@ export function RuleCard({ rule, onToggle, onEdit, onDelete }: Props): React.Rea
         >
           Edit
         </button>
+        <button
+          onClick={() => onDelete(rule.id)}
+          style={{ padding: '3px 8px', borderRadius: 4, border: '1px solid #4a2020', background: 'transparent', color: '#e05252', cursor: 'pointer', fontSize: 11 }}
+          title="Delete rule"
+        >
+          ×
+        </button>
       </div>
     </div>
   );

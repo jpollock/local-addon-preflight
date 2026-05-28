@@ -128,10 +128,12 @@ export class AddRuleForm extends React.Component<Props, State> {
         return (
           <>
             <div style={{ marginBottom: 9 }}><div style={labelStyle}>Plugin slug</div>{inp('plugin', 'e.g. query-monitor')}</div>
-            {s.actionType === 'deactivate_plugin' && (
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#aaa', cursor: 'pointer', marginBottom: 9 }}>
+            {s.actionType === 'deactivate_plugin' && (s.timing === 'before_push' || s.timing === 'before_pull') && (
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#aaa', cursor: 'pointer', marginBottom: 9 }}>
                 <input type="checkbox" checked={s.reactivateAfter} onChange={this.set('reactivateAfter')} />
-                Reactivate after push/pull
+                <span>
+                  Restore local env — reactivate this plugin after the {s.timing === 'before_push' ? 'push' : 'pull'} completes
+                </span>
               </label>
             )}
           </>

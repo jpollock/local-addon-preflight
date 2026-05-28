@@ -2,6 +2,7 @@ import * as path from 'path';
 import { RuleStorage } from './RuleStorage';
 import { RunHistory } from './RunHistory';
 import { PreflightService } from './PreflightService';
+import { ReactivationTracker } from './ReactivationTracker';
 import { registerIpcHandlers, requestConfirmation, emitToRenderer } from './ipc-handlers';
 
 export function main(context: any): void {
@@ -32,17 +33,28 @@ export function main(context: any): void {
     const rules = await storage.getRules(localSiteId);
     const destinations = await storage.getIntegrations();
 
+    // Tracker lives at push level so reactivation fires after the push, not before it.
+    const pushTracker = new ReactivationTracker(wpCli);
+
     const beforeRules = rules.filter((r: any) => r.timing === 'before_push' && r.enabled);
     if (beforeRules.length > 0) {
       const confirmed = await requestConfirmation(beforeRules, 'push');
       if (!confirmed) return;
 
-      const record = await service.runHooks('before_push', localSiteId, rules, destinations);
+      const record = await service.runHooks('before_push', localSiteId, rules, destinations, pushTracker);
       await history.append(localSiteId, record);
-      if (record.outcome === 'blocked') return;
+      if (record.outcome === 'blocked') {
+        await pushTracker.reactivateAll(localSiteId); // restore even on block
+        return;
+      }
     }
 
-    await originalPush(args);
+    try {
+      await originalPush(args);
+    } finally {
+      // Reactivate even if the push throws — never leave plugins permanently deactivated.
+      await pushTracker.reactivateAll(localSiteId);
+    }
 
     const afterRules = rules.filter((r: any) => r.timing === 'after_push' && r.enabled);
     if (afterRules.length > 0) {
@@ -60,17 +72,26 @@ export function main(context: any): void {
     const rules = await storage.getRules(localSiteId);
     const destinations = await storage.getIntegrations();
 
+    const pullTracker = new ReactivationTracker(wpCli);
+
     const beforeRules = rules.filter((r: any) => r.timing === 'before_pull' && r.enabled);
     if (beforeRules.length > 0) {
       const confirmed = await requestConfirmation(beforeRules, 'pull');
       if (!confirmed) return;
 
-      const record = await service.runHooks('before_pull', localSiteId, rules, destinations);
+      const record = await service.runHooks('before_pull', localSiteId, rules, destinations, pullTracker);
       await history.append(localSiteId, record);
-      if (record.outcome === 'blocked') return;
+      if (record.outcome === 'blocked') {
+        await pullTracker.reactivateAll(localSiteId);
+        return;
+      }
     }
 
-    await originalPull(args);
+    try {
+      await originalPull(args);
+    } finally {
+      await pullTracker.reactivateAll(localSiteId);
+    }
 
     const afterRules = rules.filter((r: any) => r.timing === 'after_pull' && r.enabled);
     if (afterRules.length > 0) {
