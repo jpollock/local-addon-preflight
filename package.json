@@ -3,8 +3,8 @@
   "productName": "Preflight",
   "version": "0.1.0",
   "description": "Pre/post flight checks for WP Engine push and pull operations",
-  "main": "lib/main/index.js",
-  "renderer": "lib/renderer/index.js",
+  "main": "lib/main.js",
+  "renderer": "lib/renderer.js",
   "engines": { "node": "22.x" },
   "localAddon": {
     "minimumLocalVersion": "9.0.0",
