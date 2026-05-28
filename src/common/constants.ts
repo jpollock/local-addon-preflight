@@ -1,0 +1,31 @@
+import * as path from 'path';
+
+export const IPC = {
+  GET_RULES:           'preflight:getRules',
+  SET_RULES:           'preflight:setRules',
+  GET_INTEGRATIONS:    'preflight:getIntegrations',
+  SET_INTEGRATIONS:    'preflight:setIntegrations',
+  GET_HISTORY:         'preflight:getHistory',
+  CONFIRM:             'preflight:confirm',
+  CONFIRMED:           'preflight:confirmed',
+  CANCELLED:           'preflight:cancelled',
+  STEP_START:          'preflight:step:start',
+  STEP_DONE:           'preflight:step:done',
+  STEP_WARN:           'preflight:step:warn',
+  STEP_FAIL:           'preflight:step:fail',
+  RUN_COMPLETE:        'preflight:run:complete',
+} as const;
+
+export function rulesPath(userDataPath: string, siteId: string): string {
+  return path.join(userDataPath, 'preflight', `rules-${siteId}.json`);
+}
+
+export function integrationsPath(userDataPath: string): string {
+  return path.join(userDataPath, 'preflight', 'integrations.json');
+}
+
+export function historyPath(userDataPath: string, siteId: string): string {
+  return path.join(userDataPath, 'preflight', `history-${siteId}.json`);
+}
+
+export const MAX_HISTORY_RECORDS = 20;
