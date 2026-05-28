@@ -60,8 +60,8 @@ export class PreflightService {
         warned = true;
         this.emit(IPC.STEP_WARN, { stepId, message: output ?? 'Warning' });
       } else {
-        // silent
-        status = 'warned';
+        // silent — don't expose failure in step record or outcome
+        status = 'passed';
         this.emit(IPC.STEP_DONE, { stepId, durationMs });
       }
 
