@@ -1,11 +1,11 @@
 import * as path from 'path';
-import * as LocalMain from '@getflywheel/local/main';
 import { RuleStorage } from './RuleStorage';
 import { RunHistory } from './RunHistory';
 import { PreflightService } from './PreflightService';
 import { registerIpcHandlers, requestConfirmation, emitToRenderer } from './ipc-handlers';
 
 export function main(context: any): void {
+  const LocalMain = require('@getflywheel/local/main');
   const serviceContainer = LocalMain.getServiceContainer().cradle;
   const userDataPath: string = (process as any).electronPaths?.userDataPath
     ?? path.join(require('os').homedir(), 'Library', 'Application Support', 'Local');
