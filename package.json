@@ -1,0 +1,50 @@
+{
+  "name": "@local-labs/local-addon-preflight",
+  "productName": "Preflight",
+  "version": "0.1.0",
+  "description": "Pre/post flight checks for WP Engine push and pull operations",
+  "main": "lib/main/index.js",
+  "renderer": "lib/renderer/index.js",
+  "engines": { "node": "22.x" },
+  "localAddon": {
+    "minimumLocalVersion": "9.0.0",
+    "type": "addon",
+    "category": "developer-tools"
+  },
+  "scripts": {
+    "build": "npm run clean && npm run compile && npm run create-entry-points",
+    "compile": "tsc -p .",
+    "clean": "rm -rf lib",
+    "watch": "tsc -p . --watch",
+    "create-entry-points": "node scripts/create-entry-points.js",
+    "test": "jest",
+    "test:watch": "jest --watch"
+  },
+  "dependencies": {
+    "fs-extra": "^11.2.0",
+    "uuid": "^9.0.0"
+  },
+  "devDependencies": {
+    "@types/fs-extra": "^11.0.4",
+    "@types/jest": "^29.5.0",
+    "@types/node": "^20.0.0",
+    "@types/react": "^16.14.0",
+    "@types/uuid": "^9.0.0",
+    "ts-jest": "^29.1.0",
+    "typescript": "^5.3.3"
+  },
+  "peerDependencies": {
+    "@getflywheel/local": "*",
+    "@getflywheel/local-components": "^17.8.1",
+    "electron": "*",
+    "react": "*",
+    "react-dom": "*"
+  },
+  "peerDependenciesMeta": {
+    "@getflywheel/local": { "optional": true },
+    "@getflywheel/local-components": { "optional": true },
+    "electron": { "optional": true },
+    "react": { "optional": true },
+    "react-dom": { "optional": true }
+  }
+}
