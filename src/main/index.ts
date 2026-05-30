@@ -4,6 +4,8 @@ import { RunHistory } from './RunHistory';
 import { PreflightService } from './PreflightService';
 import { ReactivationTracker } from './ReactivationTracker';
 import { registerIpcHandlers, requestConfirmation, emitToRenderer } from './ipc-handlers';
+import { isHeadless } from './headless';
+import { IPC } from '../common/constants';
 
 export function main(context: any): void {
   const LocalMain = require('@getflywheel/local/main');
@@ -32,27 +34,39 @@ export function main(context: any): void {
     const { localSiteId } = args;
     const rules = await storage.getRules(localSiteId);
     const destinations = await storage.getIntegrations();
+    const headless = isHeadless();
 
-    // Tracker lives at push level so reactivation fires after the push, not before it.
     const pushTracker = new ReactivationTracker(wpCli);
 
     const beforeRules = rules.filter((r: any) => r.timing === 'before_push' && r.enabled);
     if (beforeRules.length > 0) {
-      const confirmed = await requestConfirmation(beforeRules, 'push');
-      if (!confirmed) return;
+      if (headless) {
+        // No window focused — triggered from MCP/CLI. Skip the confirmation modal
+        // and auto-confirm. Checks still run; a block-policy failure aborts the push.
+        const record = await service.runHooks('before_push', localSiteId, rules, destinations, pushTracker);
+        await history.append(localSiteId, record);
+        if (record.outcome === 'blocked') {
+          await pushTracker.reactivateAll(localSiteId);
+          // Emit headless result so any renderer listener (e.g. Nexus) can surface it.
+          emitToRenderer(IPC.HEADLESS_BLOCKED, { operation: 'push', siteId: localSiteId, record });
+          throw new Error(`Preflight blocked push for site ${localSiteId}: ${record.steps.find(s => s.status === 'failed')?.output ?? 'check failed'}`);
+        }
+      } else {
+        const confirmed = await requestConfirmation(beforeRules, 'push');
+        if (!confirmed) return;
 
-      const record = await service.runHooks('before_push', localSiteId, rules, destinations, pushTracker);
-      await history.append(localSiteId, record);
-      if (record.outcome === 'blocked') {
-        await pushTracker.reactivateAll(localSiteId); // restore even on block
-        return;
+        const record = await service.runHooks('before_push', localSiteId, rules, destinations, pushTracker);
+        await history.append(localSiteId, record);
+        if (record.outcome === 'blocked') {
+          await pushTracker.reactivateAll(localSiteId);
+          return;
+        }
       }
     }
 
     try {
       await originalPush(args);
     } finally {
-      // Reactivate even if the push throws — never leave plugins permanently deactivated.
       await pushTracker.reactivateAll(localSiteId);
     }
 
@@ -71,19 +85,30 @@ export function main(context: any): void {
     const { localSiteId } = args;
     const rules = await storage.getRules(localSiteId);
     const destinations = await storage.getIntegrations();
+    const headless = isHeadless();
 
     const pullTracker = new ReactivationTracker(wpCli);
 
     const beforeRules = rules.filter((r: any) => r.timing === 'before_pull' && r.enabled);
     if (beforeRules.length > 0) {
-      const confirmed = await requestConfirmation(beforeRules, 'pull');
-      if (!confirmed) return;
+      if (headless) {
+        const record = await service.runHooks('before_pull', localSiteId, rules, destinations, pullTracker);
+        await history.append(localSiteId, record);
+        if (record.outcome === 'blocked') {
+          await pullTracker.reactivateAll(localSiteId);
+          emitToRenderer(IPC.HEADLESS_BLOCKED, { operation: 'pull', siteId: localSiteId, record });
+          throw new Error(`Preflight blocked pull for site ${localSiteId}: ${record.steps.find(s => s.status === 'failed')?.output ?? 'check failed'}`);
+        }
+      } else {
+        const confirmed = await requestConfirmation(beforeRules, 'pull');
+        if (!confirmed) return;
 
-      const record = await service.runHooks('before_pull', localSiteId, rules, destinations, pullTracker);
-      await history.append(localSiteId, record);
-      if (record.outcome === 'blocked') {
-        await pullTracker.reactivateAll(localSiteId);
-        return;
+        const record = await service.runHooks('before_pull', localSiteId, rules, destinations, pullTracker);
+        await history.append(localSiteId, record);
+        if (record.outcome === 'blocked') {
+          await pullTracker.reactivateAll(localSiteId);
+          return;
+        }
       }
     }
 

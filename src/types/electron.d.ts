@@ -9,6 +9,7 @@ declare module 'electron' {
 
   export class BrowserWindow {
     static getAllWindows(): BrowserWindow[];
+    static getFocusedWindow(): BrowserWindow | null;
     isDestroyed(): boolean;
     readonly webContents: {
       send(channel: string, ...args: any[]): void;

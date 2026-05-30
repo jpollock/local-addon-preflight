@@ -14,6 +14,9 @@ export const IPC = {
   STEP_WARN:           'preflight:step:warn',
   STEP_FAIL:           'preflight:step:fail',
   RUN_COMPLETE:        'preflight:run:complete',
+  // Emitted when a headless (MCP/CLI) push/pull is blocked by a preflight check.
+  // Nexus AI or other addons can listen to surface this in their tool responses.
+  HEADLESS_BLOCKED:    'preflight:headless:blocked',
 } as const;
 
 export function rulesPath(userDataPath: string, siteId: string): string {
