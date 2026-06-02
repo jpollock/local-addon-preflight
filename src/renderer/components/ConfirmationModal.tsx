@@ -1,11 +1,12 @@
 import * as React from 'react';
-import { PreflightRule } from '../../common/types';
+import { PreflightRule, PushPullContext } from '../../common/types';
 import { IPC } from '../../common/constants';
 
 interface Props {
   rules: PreflightRule[];
   trigger: 'push' | 'pull';
   correlationId: string;
+  context?: PushPullContext;
   electron: any;
   onDismiss: () => void;
 }
@@ -24,7 +25,13 @@ function ruleSummary(rule: PreflightRule): string {
   }
 }
 
-export function ConfirmationModal({ rules, trigger, correlationId, electron, onDismiss }: Props): React.ReactElement | null {
+const ENV_COLORS: Record<string, string> = {
+  production: '#e05252',
+  staging:    '#f5a623',
+  development:'#5ba3f5',
+};
+
+export function ConfirmationModal({ rules, trigger, correlationId, context, electron, onDismiss }: Props): React.ReactElement | null {
   const before = rules.filter(r => r.timing.startsWith('before'));
   const after  = rules.filter(r => r.timing.startsWith('after'));
 
@@ -38,6 +45,13 @@ export function ConfirmationModal({ rules, trigger, correlationId, electron, onD
     onDismiss();
   };
 
+  const envColor = context?.environment ? (ENV_COLORS[context.environment] ?? '#aaa') : undefined;
+  const scopeLabel = context?.includeSql === true
+    ? 'files + database'
+    : context?.includeSql === false
+    ? 'files only'
+    : null;
+
   return (
     <div style={{
       position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)',
@@ -47,9 +61,23 @@ export function ConfirmationModal({ rules, trigger, correlationId, electron, onD
         background: '#2a2a2a', border: '1px solid #383838', borderRadius: 10,
         width: 400, padding: '20px', boxShadow: '0 24px 60px rgba(0,0,0,0.6)',
       }}>
-        <h3 style={{ margin: '0 0 16px', fontSize: 15, color: '#efefef' }}>
+        <h3 style={{ margin: '0 0 6px', fontSize: 15, color: '#efefef' }}>
           {`✈ ${trigger === 'push' ? 'Push' : 'Pull'} Preflight`}
         </h3>
+        {(context?.environment || scopeLabel) && (
+          <div style={{ display: 'flex', gap: 6, marginBottom: 14, alignItems: 'center' }}>
+            {context?.environment && (
+              <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 3, background: `${envColor}22`, color: envColor, letterSpacing: '0.04em' }}>
+                {context.environment}
+              </span>
+            )}
+            {scopeLabel && (
+              <span style={{ fontSize: 11, color: '#666' }}>
+                {scopeLabel}
+              </span>
+            )}
+          </div>
+        )}
         {before.length > 0 && (
           <div style={{ marginBottom: 12 }}>
             <div style={{ fontSize: 10, fontWeight: 600, color: '#666', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>

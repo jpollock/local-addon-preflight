@@ -1,7 +1,16 @@
 import * as React from 'react';
 import { v4 as uuid } from 'uuid';
-import { PreflightRule, PreflightAction, ActionType, FailurePolicy, Timing } from '../../common/types';
+import { PreflightRule, PreflightAction, ActionType, FailurePolicy, Timing, WpeEnvironment, RuleScope } from '../../common/types';
 import { defaultFailurePolicy } from '../../common/defaults';
+
+const ALL_ENVIRONMENTS: WpeEnvironment[] = ['production', 'staging', 'development'];
+const ENV_COLORS: Record<WpeEnvironment, string> = { production: '#e05252', staging: '#f5a623', development: '#5ba3f5' };
+
+const SCOPE_OPTIONS: { value: RuleScope; label: string; hint: string }[] = [
+  { value: 'always',        label: 'Always',              hint: 'Runs on every push/pull' },
+  { value: 'database-only', label: 'Database pushes only', hint: 'Skips file-only operations' },
+  { value: 'files-only',    label: 'File-only pushes',    hint: 'Skips when database is included' },
+];
 
 interface Props {
   siteId: string;
@@ -39,6 +48,8 @@ interface State {
   body: string;
   failurePolicy: FailurePolicy;
   label: string;
+  environments: WpeEnvironment[];
+  scope: RuleScope;
 }
 
 const buildAction = (s: State): PreflightAction => {
@@ -86,8 +97,18 @@ export class AddRuleForm extends React.Component<Props, State> {
       body: (r?.action as any)?.body ?? '',
       failurePolicy: r?.failurePolicy ?? defaultFailurePolicy(actionType),
       label: r?.label ?? '',
+      environments: r?.environments ?? [],
+      scope: r?.scope ?? 'always',
     };
   }
+
+  toggleEnvironment = (env: WpeEnvironment) => {
+    this.setState(s => ({
+      environments: s.environments.includes(env)
+        ? s.environments.filter(e => e !== env)
+        : [...s.environments, env],
+    }));
+  };
 
   set = (key: keyof State) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     this.setState({ [key]: e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value } as any);
@@ -98,6 +119,7 @@ export class AddRuleForm extends React.Component<Props, State> {
   };
 
   save = () => {
+    const { environments, scope } = this.state;
     const rule: PreflightRule = {
       id: this.props.existing?.id ?? uuid(),
       siteId: this.props.siteId,
@@ -107,6 +129,8 @@ export class AddRuleForm extends React.Component<Props, State> {
       enabled: this.props.existing?.enabled ?? true,
       createdAt: this.props.existing?.createdAt ?? Date.now(),
       label: this.state.label || undefined,
+      environments: environments.length > 0 ? environments : undefined,
+      scope: scope !== 'always' ? scope : undefined,
     };
     this.props.onSave(rule);
   };
@@ -203,7 +227,7 @@ export class AddRuleForm extends React.Component<Props, State> {
   }
 
   render() {
-    const { timing, actionType, failurePolicy, label } = this.state;
+    const { timing, actionType, failurePolicy, label, environments, scope } = this.state;
     return (
       <div style={{ border: '1px dashed #484848', borderRadius: 7, padding: 14, marginTop: 10, background: 'rgba(255,255,255,0.02)' }}>
         <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 11, color: '#efefef' }}>
@@ -236,6 +260,53 @@ export class AddRuleForm extends React.Component<Props, State> {
             <input value={label} onChange={this.set('label')} placeholder="Custom display name" style={inputStyle} />
           </div>
         </div>
+        {/* Environment filter */}
+        <div style={{ marginBottom: 9 }}>
+          <div style={labelStyle}>Environments (leave blank to run on all)</div>
+          <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+            {ALL_ENVIRONMENTS.map(env => {
+              const active = environments.includes(env);
+              return (
+                <button
+                  key={env}
+                  onClick={() => this.toggleEnvironment(env)}
+                  style={{
+                    padding: '3px 10px', borderRadius: 4, fontSize: 11, fontWeight: 600,
+                    cursor: 'pointer', letterSpacing: '0.03em',
+                    border: `1px solid ${active ? ENV_COLORS[env] : '#383838'}`,
+                    background: active ? `${ENV_COLORS[env]}22` : 'transparent',
+                    color: active ? ENV_COLORS[env] : '#555',
+                  }}
+                >
+                  {env}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Scope filter */}
+        <div style={{ marginBottom: 9 }}>
+          <div style={labelStyle}>Run when</div>
+          <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+            {SCOPE_OPTIONS.map(opt => (
+              <button
+                key={opt.value}
+                onClick={() => this.setState({ scope: opt.value })}
+                title={opt.hint}
+                style={{
+                  padding: '3px 10px', borderRadius: 4, fontSize: 11, cursor: 'pointer',
+                  border: `1px solid ${scope === opt.value ? '#51BB7B' : '#383838'}`,
+                  background: scope === opt.value ? 'rgba(81,187,123,0.12)' : 'transparent',
+                  color: scope === opt.value ? '#51BB7B' : '#555',
+                }}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div style={{ display: 'flex', gap: 7, marginTop: 6 }}>
           <button onClick={this.save} style={{ padding: '6px 13px', borderRadius: 5, border: 'none', background: '#51BB7B', color: '#111', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
             Save rule

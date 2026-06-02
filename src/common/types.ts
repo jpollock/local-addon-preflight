@@ -32,6 +32,13 @@ export type PreflightAction =
   | { type: 'notify'; destinationId: string; message?: string }
   | { type: 'http_request'; url: string; method: 'GET' | 'POST'; body?: string; headers?: Record<string, string> };
 
+export type WpeEnvironment = 'production' | 'staging' | 'development';
+
+// 'always'        → runs regardless of what's being pushed/pulled
+// 'database-only' → only when includeSql is true (DB is included)
+// 'files-only'    → only when includeSql is false (files only)
+export type RuleScope = 'always' | 'database-only' | 'files-only';
+
 export interface PreflightRule {
   id: string;
   siteId: string;
@@ -41,6 +48,15 @@ export interface PreflightRule {
   enabled: boolean;
   createdAt: number;
   label?: string;
+  // Optional filters — undefined means "no restriction, always run"
+  environments?: WpeEnvironment[];   // e.g. ['production'] — skip on staging/dev
+  scope?: RuleScope;                 // e.g. 'database-only' — skip on files-only push
+}
+
+// Context passed into runHooks so rules can self-filter
+export interface PushPullContext {
+  environment?: WpeEnvironment;  // WPE environment being targeted
+  includeSql?: boolean;          // whether the database is included
 }
 
 export type DestinationType = 'slack' | 'webhook';

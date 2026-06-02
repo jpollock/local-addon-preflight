@@ -1,5 +1,8 @@
 import * as React from 'react';
-import { PreflightRule, FailurePolicy } from '../../common/types';
+import { PreflightRule, FailurePolicy, WpeEnvironment } from '../../common/types';
+
+const ENV_COLORS: Record<WpeEnvironment, string> = { production: '#e05252', staging: '#f5a623', development: '#5ba3f5' };
+const SCOPE_LABEL: Record<string, string> = { 'database-only': 'db', 'files-only': 'files' };
 
 interface Props {
   rule: PreflightRule;
@@ -52,6 +55,18 @@ export function RuleCard({ rule, onToggle, onEdit, onDelete }: Props): React.Rea
             <span style={{ fontSize: 11, color: '#555', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>
               {actionSummary(rule)}
             </span>
+            {/* Environment badges */}
+            {rule.environments?.map(env => (
+              <span key={env} style={{ padding: '1px 5px', borderRadius: 3, fontSize: 9, fontWeight: 700, background: `${ENV_COLORS[env]}22`, color: ENV_COLORS[env], letterSpacing: '0.03em' }}>
+                {env}
+              </span>
+            ))}
+            {/* Scope badge */}
+            {rule.scope && rule.scope !== 'always' && (
+              <span style={{ padding: '1px 5px', borderRadius: 3, fontSize: 9, fontWeight: 700, background: 'rgba(255,255,255,0.06)', color: '#666' }}>
+                {SCOPE_LABEL[rule.scope] ?? rule.scope}
+              </span>
+            )}
           </div>
         </div>
         <span style={{ padding: '2px 7px', borderRadius: 3, fontSize: 10, fontWeight: 700, color: POLICY_COLORS[rule.failurePolicy], border: `1px solid ${POLICY_COLORS[rule.failurePolicy]}44`, letterSpacing: '0.04em' }}>

@@ -1,7 +1,7 @@
 import { v4 as uuid } from 'uuid';
 import {
   PreflightRule, PreflightDestination, RunRecord, RunStep,
-  RunOutcome, StepStatus, Timing,
+  RunOutcome, StepStatus, Timing, PushPullContext, WpeEnvironment,
 } from '../common/types';
 import { IPC } from '../common/constants';
 import { ReactivationTracker } from './ReactivationTracker';
@@ -22,13 +22,17 @@ export class PreflightService {
     siteId: string,
     rules: PreflightRule[],
     destinations: PreflightDestination[],
-    // If provided, caller owns reactivation (fires after the full push/pull, not within this hook run).
-    // If omitted, a local tracker is created and reactivated at the end of this call.
     externalTracker?: ReactivationTracker,
+    context?: PushPullContext,
   ): Promise<RunRecord> {
     const tracker = externalTracker ?? new ReactivationTracker(this.wpCli);
     const ctx = { siteId, userDataPath: this.userDataPath, wpCli: this.wpCli };
-    const applicable = rules.filter(r => r.timing === timing && r.enabled);
+    const applicable = rules.filter(r =>
+      r.timing === timing &&
+      r.enabled &&
+      matchesEnvironment(r, context?.environment) &&
+      matchesScope(r, context?.includeSql),
+    );
 
     const steps: RunStep[] = [];
     let blocked = false;
@@ -109,4 +113,20 @@ export class PreflightService {
       case 'http_request':         return `${a.method} ${a.url}`;
     }
   }
+}
+
+// ── Filter helpers ────────────────────────────────────────────────────────────
+
+function matchesEnvironment(rule: PreflightRule, environment?: WpeEnvironment | string): boolean {
+  if (!rule.environments || rule.environments.length === 0) return true; // no restriction
+  if (!environment) return true; // unknown target → don't skip
+  return rule.environments.includes(environment as WpeEnvironment);
+}
+
+function matchesScope(rule: PreflightRule, includeSql?: boolean): boolean {
+  if (!rule.scope || rule.scope === 'always') return true;
+  if (includeSql === undefined) return true; // unknown scope → don't skip
+  if (rule.scope === 'database-only') return includeSql === true;
+  if (rule.scope === 'files-only')    return includeSql === false;
+  return true;
 }

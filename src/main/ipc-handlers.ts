@@ -2,7 +2,7 @@ import { ipcMain, BrowserWindow } from 'electron';
 import { IPC } from '../common/constants';
 import { RuleStorage } from './RuleStorage';
 import { RunHistory } from './RunHistory';
-import { PreflightRule, PreflightDestination } from '../common/types';
+import { PreflightRule, PreflightDestination, PushPullContext } from '../common/types';
 
 // Confirmation state keyed by correlation ID — supports concurrent push/pull attempts
 // without orphaning Promises. Each requestConfirmation call gets a unique ID; the
@@ -70,6 +70,7 @@ export function registerIpcHandlers(
 export async function requestConfirmation(
   rules: PreflightRule[],
   trigger: 'push' | 'pull',
+  context?: PushPullContext,
 ): Promise<boolean> {
   const win = BrowserWindow.getAllWindows().find(w => !w.isDestroyed());
   if (!win) return true; // no window — run without confirmation
@@ -78,7 +79,7 @@ export async function requestConfirmation(
 
   return new Promise<boolean>((resolve) => {
     pendingConfirms.set(correlationId, { resolve });
-    win.webContents.send(IPC.CONFIRM, { rules, trigger, correlationId });
+    win.webContents.send(IPC.CONFIRM, { rules, trigger, correlationId, context });
   });
 }
 
