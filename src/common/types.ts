@@ -43,14 +43,13 @@ export interface PreflightRule {
   label?: string;
 }
 
-export type DestinationType = 'slack' | 'email';
+export type DestinationType = 'slack' | 'webhook';
 
 export interface PreflightDestination {
   id: string;
   type: DestinationType;
   label: string;
-  webhookUrl?: string;
-  address?: string;
+  webhookUrl: string;  // HTTP endpoint — both Slack and generic webhooks use a URL
 }
 
 export type StepStatus = 'passed' | 'warned' | 'failed' | 'skipped';

@@ -12,33 +12,33 @@ export async function runNotify(
     return { success: false, output: `Destination "${action.destinationId}" not found` };
   }
 
-  const text = action.message ?? `Preflight triggered for site ${ctx.siteId}`;
+  if (!dest.webhookUrl) {
+    return { success: false, output: `Destination "${dest.label}" has no webhook URL configured` };
+  }
+
+  const message = action.message ?? `Preflight check triggered for site ${ctx.siteId}`;
+
+  // Slack expects { text } — generic webhooks get a richer payload that most
+  // services (Zapier, Make, n8n, Discord, custom endpoints) can handle.
+  const body = dest.type === 'slack'
+    ? JSON.stringify({ text: message })
+    : JSON.stringify({
+        text: message,
+        site: ctx.siteId,
+        timestamp: new Date().toISOString(),
+      });
 
   try {
-    if (dest.type === 'slack' && dest.webhookUrl) {
-      const res = await fetch(dest.webhookUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text }),
-      });
-      return { success: res.ok, output: `Slack: HTTP ${res.status}` };
-    }
-
-    if (dest.type === 'email' && dest.address) {
-      const { execFile } = require('child_process');
-      const msg = `To: ${dest.address}\nSubject: Preflight notification\n\n${text}\n`;
-      await new Promise<void>((resolve, reject) => {
-        const proc = execFile('sendmail', ['-t'], (err: Error | null) => {
-          if (err) reject(err); else resolve();
-        });
-        proc.stdin?.write(msg);
-        proc.stdin?.end();
-      });
-      return { success: true, output: `Email sent to ${dest.address}` };
-    }
-
-    return { success: false, output: `Unknown destination type: ${dest.type}` };
+    const res = await fetch(dest.webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    });
+    return {
+      success: res.ok,
+      output: `${dest.type} (${dest.label}): HTTP ${res.status}`,
+    };
   } catch (e: any) {
-    return { success: false, output: e.message };
+    return { success: false, output: `Request failed: ${e.message}` };
   }
 }
