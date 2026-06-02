@@ -59,6 +59,18 @@ export interface PushPullContext {
   includeSql?: boolean;          // whether the database is included
 }
 
+// Global push/pull policies — checked before any rules run.
+// An empty array means "no restriction".
+export interface PreflightPolicies {
+  blockedPush: WpeEnvironment[];  // environments where push is always blocked
+  blockedPull: WpeEnvironment[];  // environments where pull is always blocked
+}
+
+export const DEFAULT_POLICIES: PreflightPolicies = {
+  blockedPush: [],
+  blockedPull: [],
+};
+
 export type DestinationType = 'slack' | 'webhook';
 
 export interface PreflightDestination {

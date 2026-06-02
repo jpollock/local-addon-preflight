@@ -1,11 +1,13 @@
 import * as path from 'path';
 import { RuleStorage } from './RuleStorage';
 import { RunHistory } from './RunHistory';
+import { PolicyStorage } from './PolicyStorage';
 import { PreflightService } from './PreflightService';
 import { ReactivationTracker } from './ReactivationTracker';
 import { registerIpcHandlers, requestConfirmation, emitToRenderer } from './ipc-handlers';
 import { isHeadless } from './headless';
 import { IPC } from '../common/constants';
+import { WpeEnvironment } from '../common/types';
 
 export function main(context: any): void {
   const LocalMain = require('@getflywheel/local/main');
@@ -15,7 +17,8 @@ export function main(context: any): void {
 
   const storage = new RuleStorage(userDataPath);
   const history = new RunHistory(userDataPath);
-  registerIpcHandlers(storage, history);
+  const policies = new PolicyStorage(userDataPath);
+  registerIpcHandlers(storage, history, policies);
 
   // Build a wpCli function using Local's WpCliService
   const wpCli = async (siteId: string, args: string[]): Promise<string | null> => {
@@ -32,6 +35,15 @@ export function main(context: any): void {
 
   wpePush.push = async (args: any) => {
     const { localSiteId, environment, includeSql } = args;
+
+    // ── Policy gate (before rules, before confirmation) ───────────────
+    const pol = await policies.get();
+    if (environment && pol.blockedPush.includes(environment as WpeEnvironment)) {
+      const msg = `Push to ${environment} is blocked by Preflight policy.`;
+      emitToRenderer(IPC.POLICY_BLOCKED, { operation: 'push', environment, message: msg });
+      throw new Error(msg);
+    }
+
     const rules = await storage.getRules(localSiteId);
     const destinations = await storage.getIntegrations();
     const headless = isHeadless();
@@ -84,6 +96,15 @@ export function main(context: any): void {
 
   wpePull.pull = async (args: any) => {
     const { localSiteId, environment, includeSql } = args;
+
+    // ── Policy gate ────────────────────────────────────────────────────
+    const pol = await policies.get();
+    if (environment && pol.blockedPull.includes(environment as WpeEnvironment)) {
+      const msg = `Pull from ${environment} is blocked by Preflight policy.`;
+      emitToRenderer(IPC.POLICY_BLOCKED, { operation: 'pull', environment, message: msg });
+      throw new Error(msg);
+    }
+
     const rules = await storage.getRules(localSiteId);
     const destinations = await storage.getIntegrations();
     const headless = isHeadless();

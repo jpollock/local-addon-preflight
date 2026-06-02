@@ -1,7 +1,9 @@
 import { PreflightTab } from './components/PreflightTab';
 import { ConfirmationModal } from './components/ConfirmationModal';
 import { ProgressModal } from './components/ProgressModal';
+import { PolicyBlockedModal } from './components/PolicyBlockedModal';
 import { IntegrationsSettings } from './components/IntegrationsSettings';
+import { PolicySettings } from './components/PolicySettings';
 import { IPC } from '../common/constants';
 import { PreflightRule, RunOutcome } from '../common/types';
 
@@ -32,8 +34,14 @@ export default function renderer(context: any): void {
   hooks.addFilter('preferencesMenuItems', (items: any[]) => [
     ...items,
     {
-      path: '/preflight',
-      displayName: 'Preflight',
+      path: '/preflight-policies',
+      displayName: 'Preflight Policies',
+      sections: (props: any) => React.createElement(PolicySettings, { ...props, electron }),
+      onApply: async () => {},
+    },
+    {
+      path: '/preflight-destinations',
+      displayName: 'Preflight Destinations',
       sections: (props: any) => React.createElement(IntegrationsSettings, { ...props, electron }),
       onApply: async () => {},
     },
@@ -94,5 +102,18 @@ export default function renderer(context: any): void {
 
   electron.ipcRenderer.on(IPC.RUN_COMPLETE, (_: any, { outcome }: { outcome: RunOutcome }) => {
     getProgress?.()?.complete(outcome);
+  });
+
+  // ── Policy blocked modal ──────────────────────────────────────────────
+  electron.ipcRenderer.on(IPC.POLICY_BLOCKED, (_: any, { operation, environment, message }: any) => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    ReactDOM.render(
+      React.createElement(PolicyBlockedModal, {
+        operation, environment, message,
+        onClose: () => { ReactDOM.unmountComponentAtNode(container); container.remove(); },
+      }),
+      container,
+    );
   });
 }

@@ -2,7 +2,8 @@ import { ipcMain, BrowserWindow } from 'electron';
 import { IPC } from '../common/constants';
 import { RuleStorage } from './RuleStorage';
 import { RunHistory } from './RunHistory';
-import { PreflightRule, PreflightDestination, PushPullContext } from '../common/types';
+import { PolicyStorage } from './PolicyStorage';
+import { PreflightRule, PreflightDestination, PushPullContext, PreflightPolicies } from '../common/types';
 
 // Confirmation state keyed by correlation ID — supports concurrent push/pull attempts
 // without orphaning Promises. Each requestConfirmation call gets a unique ID; the
@@ -12,6 +13,7 @@ const pendingConfirms = new Map<string, { resolve: (v: boolean) => void }>();
 export function registerIpcHandlers(
   storage: RuleStorage,
   history: RunHistory,
+  policyStorage: PolicyStorage,
 ): void {
 
   ipcMain.handle(IPC.GET_RULES, async (_event: any, siteId: string) =>
@@ -28,6 +30,12 @@ export function registerIpcHandlers(
 
   ipcMain.handle(IPC.GET_HISTORY, async (_event: any, siteId: string) =>
     history.get(siteId));
+
+  ipcMain.handle(IPC.GET_POLICIES, async () =>
+    policyStorage.get());
+
+  ipcMain.handle(IPC.SET_POLICIES, async (_event: any, policies: PreflightPolicies) =>
+    policyStorage.set(policies));
 
   // Renderer confirms — resolve the matching pending promise
   ipcMain.on(IPC.CONFIRMED, (_event: any, correlationId: string) => {
