@@ -2,7 +2,7 @@ import * as React from 'react';
 import { PreflightPolicies, WpeEnvironment, DEFAULT_POLICIES } from '../../common/types';
 import { IPC } from '../../common/constants';
 
-interface Props { electron: any; }
+interface Props { siteId: string; electron: any; }
 interface State { policies: PreflightPolicies; saved: boolean; }
 
 const ENVIRONMENTS: WpeEnvironment[] = ['production', 'staging', 'development'];
@@ -36,12 +36,12 @@ export class PolicySettings extends React.Component<Props, State> {
   state: State = { policies: { ...DEFAULT_POLICIES }, saved: false };
 
   async componentDidMount() {
-    const policies = await this.props.electron.ipcRenderer.invoke(IPC.GET_POLICIES);
+    const policies = await this.props.electron.ipcRenderer.invoke(IPC.GET_POLICIES, this.props.siteId);
     this.setState({ policies });
   }
 
   save = async (policies: PreflightPolicies) => {
-    await this.props.electron.ipcRenderer.invoke(IPC.SET_POLICIES, policies);
+    await this.props.electron.ipcRenderer.invoke(IPC.SET_POLICIES, this.props.siteId, policies);
     this.setState({ policies, saved: true });
     setTimeout(() => this.setState({ saved: false }), 2000);
   };
@@ -65,22 +65,19 @@ export class PolicySettings extends React.Component<Props, State> {
   render() {
     const { policies, saved } = this.state;
     return (
-      <div style={{ padding: 20 }}>
+      <div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-          <h3 style={{ fontSize: 14, fontWeight: 600, color: '#efefef', margin: 0 }}>
-            Preflight — Push/Pull Policies
-          </h3>
-          {saved && (
-            <span style={{ fontSize: 11, color: '#51BB7B' }}>Saved ✓</span>
-          )}
+          <div style={{ fontSize: 10, fontWeight: 600, color: '#666', letterSpacing: '0.08em', textTransform: 'uppercase' as const }}>
+            Environment Policies
+          </div>
+          {saved && <span style={{ fontSize: 10, color: '#51BB7B' }}>Saved ✓</span>}
         </div>
-        <p style={{ fontSize: 11, color: '#666', marginBottom: 20, lineHeight: 1.5 }}>
-          Blocked environments are hard-stopped before any checks run. Use this to
-          prevent accidental pushes to production, regardless of which rules are configured.
+        <p style={{ fontSize: 11, color: '#555', marginBottom: 12, lineHeight: 1.5 }}>
+          Hard-blocked before any checks run — use to prevent accidental pushes to production.
         </p>
 
-        <div style={{ marginBottom: 18 }}>
-          <div style={{ fontSize: 10, fontWeight: 600, color: '#666', letterSpacing: '0.08em', textTransform: 'uppercase' as const, marginBottom: 8 }}>
+        <div style={{ marginBottom: 14 }}>
+          <div style={{ fontSize: 10, fontWeight: 600, color: '#555', letterSpacing: '0.07em', textTransform: 'uppercase' as const, marginBottom: 6 }}>
             Never push to
           </div>
           <div style={{ display: 'flex', gap: 7 }}>
@@ -101,7 +98,7 @@ export class PolicySettings extends React.Component<Props, State> {
         </div>
 
         <div>
-          <div style={{ fontSize: 10, fontWeight: 600, color: '#666', letterSpacing: '0.08em', textTransform: 'uppercase' as const, marginBottom: 8 }}>
+          <div style={{ fontSize: 10, fontWeight: 600, color: '#555', letterSpacing: '0.07em', textTransform: 'uppercase' as const, marginBottom: 6 }}>
             Never pull from
           </div>
           <div style={{ display: 'flex', gap: 7 }}>

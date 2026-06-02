@@ -3,6 +3,7 @@ import { PreflightRule, RunRecord, Timing } from '../../common/types';
 import { IPC } from '../../common/constants';
 import { RuleCard } from './RuleCard';
 import { AddRuleForm } from './AddRuleForm';
+import { PolicySettings } from './PolicySettings';
 
 interface Props { site: any; electron: any; }
 interface State {
@@ -129,6 +130,11 @@ export class PreflightTab extends React.Component<Props, State> {
             No rules yet. Click &quot;+ Add rule&quot; to get started.
           </div>
         )}
+
+        {/* Per-site environment policies — shown below rules */}
+        <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid #383838' }}>
+          <PolicySettings siteId={site.id} electron={this.props.electron} />
+        </div>
       </div>
     );
   }

@@ -36,8 +36,8 @@ export function historyPath(userDataPath: string, siteId: string): string {
   return path.join(userDataPath, 'preflight', `history-${siteId}.json`);
 }
 
-export function policiesPath(userDataPath: string): string {
-  return path.join(userDataPath, 'preflight', 'policies.json');
+export function policiesPath(userDataPath: string, siteId: string): string {
+  return path.join(userDataPath, 'preflight', `policies-${siteId}.json`);
 }
 
 export const MAX_HISTORY_RECORDS = 20;

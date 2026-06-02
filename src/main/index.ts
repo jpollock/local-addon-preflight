@@ -37,7 +37,7 @@ export function main(context: any): void {
     const { localSiteId, environment, includeSql } = args;
 
     // ── Policy gate (before rules, before confirmation) ───────────────
-    const pol = await policies.get();
+    const pol = await policies.get(localSiteId);
     if (environment && pol.blockedPush.includes(environment as WpeEnvironment)) {
       const msg = `Push to ${environment} is blocked by Preflight policy.`;
       emitToRenderer(IPC.POLICY_BLOCKED, { operation: 'push', environment, message: msg });
@@ -98,7 +98,7 @@ export function main(context: any): void {
     const { localSiteId, environment, includeSql } = args;
 
     // ── Policy gate ────────────────────────────────────────────────────
-    const pol = await policies.get();
+    const pol = await policies.get(localSiteId);
     if (environment && pol.blockedPull.includes(environment as WpeEnvironment)) {
       const msg = `Pull from ${environment} is blocked by Preflight policy.`;
       emitToRenderer(IPC.POLICY_BLOCKED, { operation: 'pull', environment, message: msg });

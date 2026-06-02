@@ -31,11 +31,11 @@ export function registerIpcHandlers(
   ipcMain.handle(IPC.GET_HISTORY, async (_event: any, siteId: string) =>
     history.get(siteId));
 
-  ipcMain.handle(IPC.GET_POLICIES, async () =>
-    policyStorage.get());
+  ipcMain.handle(IPC.GET_POLICIES, async (_event: any, siteId: string) =>
+    policyStorage.get(siteId));
 
-  ipcMain.handle(IPC.SET_POLICIES, async (_event: any, policies: PreflightPolicies) =>
-    policyStorage.set(policies));
+  ipcMain.handle(IPC.SET_POLICIES, async (_event: any, siteId: string, policies: PreflightPolicies) =>
+    policyStorage.set(siteId, policies));
 
   // Renderer confirms — resolve the matching pending promise
   ipcMain.on(IPC.CONFIRMED, (_event: any, correlationId: string) => {

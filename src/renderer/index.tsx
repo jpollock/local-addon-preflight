@@ -3,7 +3,6 @@ import { ConfirmationModal } from './components/ConfirmationModal';
 import { ProgressModal } from './components/ProgressModal';
 import { PolicyBlockedModal } from './components/PolicyBlockedModal';
 import { IntegrationsSettings } from './components/IntegrationsSettings';
-import { PolicySettings } from './components/PolicySettings';
 import { IPC } from '../common/constants';
 import { PreflightRule, RunOutcome } from '../common/types';
 
@@ -34,14 +33,8 @@ export default function renderer(context: any): void {
   hooks.addFilter('preferencesMenuItems', (items: any[]) => [
     ...items,
     {
-      path: '/preflight-policies',
-      displayName: 'Preflight Policies',
-      sections: (props: any) => React.createElement(PolicySettings, { ...props, electron }),
-      onApply: async () => {},
-    },
-    {
-      path: '/preflight-destinations',
-      displayName: 'Preflight Destinations',
+      path: '/preflight',
+      displayName: 'Preflight',
       sections: (props: any) => React.createElement(IntegrationsSettings, { ...props, electron }),
       onApply: async () => {},
     },
